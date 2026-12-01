@@ -3,7 +3,7 @@ uvicorn[standard]==0.30.6
 sqlalchemy==2.1.9
 pydantic==2.9.2
 python-dotenv==1.2.4
-requests==2.32.3
+requests==2.34.2
 apscheduler==3.11.3
 alembic==1.20.1
 xgboost==2.1.1
