@@ -119,8 +119,10 @@ Start the backend API server:
 
 ```bash
 cd backend
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8000 --env-file .env
 ```
+
+The `--env-file .env` flag loads `backend/.env`. The backend does not load that file by itself, so without the flag it reads only the variables set in your shell.
 
 Start the frontend dashboard:
 
