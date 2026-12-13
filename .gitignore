@@ -13,6 +13,8 @@ frontend/dist/
 frontend/.env.local
 .agents/work/
 .agents/vendor/
+.agents/handoff/INDEX.md
+.agents/handoff/TASK-*
 .env
 .env.*
 !.env.example
