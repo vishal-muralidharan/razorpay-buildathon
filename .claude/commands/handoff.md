@@ -34,6 +34,8 @@ Read `AGENTS.md`, `.agents/handoff/README.md` and `.agents/handoff/TEMPLATE.md` 
 
     Then run `/review-handoff TASK-NNN` here when Antigravity is done.
 
+    If the owner asked for several independent tasks, run this command once per task. Each starts from the base branch, so the tree is clean between runs. Then run `bash .agents/handoff/queue-check.sh TASK-001 TASK-002 ...`, and print the paste line it gives (`/execute-queue ...`) instead. Never queue tasks that depend on each other, or that touch rules, auth or data migrations.
+
 ## Never
 
 - Never write the feature code. Never edit files other than the tests, the spec and `INDEX.md`.

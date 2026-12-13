@@ -23,6 +23,7 @@ plan -> spec -> execute -> report -> review -> merge, or fix spec
 
 - `TEMPLATE.md`: the spec format. `check.sh` reads only this format.
 - `check.sh`: `bash .agents/handoff/check.sh .agents/handoff/TASK-NNN.md`. It fails if a file outside the allowlist changed, if a protected test changed, or if an acceptance check exits nonzero.
+- `queue-check.sh`: `bash .agents/handoff/queue-check.sh TASK-001 TASK-002`. It checks that specs can run as a queue (see Queue).
 - `INDEX.md`: the ledger, 1 row per task. Statuses: spec ready, executing, in review, merged, blocked.
 - Specs, reports and `INDEX.md` stay on this machine. `.gitignore` hides them. The record of a task is its pull request.
 
@@ -30,6 +31,17 @@ If `INDEX.md` is missing, create it with this header:
 
     | Task | Target | Status | Branch | PR |
     |---|---|---|---|---|
+
+## Queue
+
+A queue lets Antigravity run several ready specs in one go. Use it only for independent tasks, such as small removals or separate fixes. Do not queue tasks where 1 needs the code of another, and do not queue anything that touches Firestore rules, auth, or data migrations: those run 1 at a time.
+
+1. Run `/handoff <feature>` once per task. Each task gets its own branch cut from the same Base, with its failing tests committed.
+2. Run `bash .agents/handoff/queue-check.sh TASK-001 TASK-002 TASK-003`. It checks that the tree is clean, that every branch exists, that all specs have the same Base, and that no 2 specs share a file. It prints the line to paste.
+3. In Antigravity, in Fast mode, paste: `/execute-queue TASK-001 TASK-002 TASK-003`. It runs the tasks in that order and stops the whole queue at the first `blocked` task or failed check.
+4. Run `/review-handoff TASK-NNN` for each task, in queue order. After each merge, the next pull request must still merge cleanly. If it does not, stop and tell the owner.
+
+Branches are never stacked. A fix spec (`TASK-NNNb`) is not queued: run it alone with `/execute-handoff`.
 
 ## Rules
 
