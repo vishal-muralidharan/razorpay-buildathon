@@ -15,4 +15,4 @@ Run the spec `.agents/handoff/TASK-NNN.md`, where TASK-NNN is the id I typed aft
 7. Commit your work to the task branch. Do not push. Do not open a pull request.
 8. Write `.agents/handoff/TASK-NNN.report.md` with the files changed, the result of each check, and anything unclear.
 9. In `.agents/handoff/INDEX.md`, set the Status of TASK-NNN to `in review`.
-10. Stop. Do not start another task. If a stop condition of the spec happens at any point, set Status to `blocked`, write the report, and stop.
+10. Stop. Do not start another task (only `/execute-queue` runs several). If a stop condition of the spec happens at any point, set Status to `blocked`, write the report, and stop.

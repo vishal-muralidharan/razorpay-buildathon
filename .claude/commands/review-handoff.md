@@ -14,6 +14,8 @@ Let ID be the task id (for example TASK-001 or TASK-001b). Let BRANCH and BASE b
 3. Read the full diff: `git diff BASE...BRANCH`, plus `git status --short` for uncommitted or untracked files. Judge it against the spec: every step done, nothing extra, no redesign, no stray files, no weakened tests, no secrets, and good quality (naming, edge cases, the style of the project).
 4. Read the report. Check that its files and results match what you saw. Any "unclear" item must be answered.
 
+For a queue, review the tasks one at a time in queue order. Each has its own branch from the same base. After a merge, check that the next pull request still merges cleanly (`gh pr view PR --json mergeable`). If it conflicts, stop and tell the owner. Do not rebase or force push.
+
 ## If everything passes
 
 All of these must hold: the check script ends with `HANDOFF CHECK PASSED`, the diff matches the spec, and nothing is uncommitted.

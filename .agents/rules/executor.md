@@ -34,6 +34,13 @@ Claude Code plans and reviews. You execute. These rules apply whenever a `.agent
 - On any stop condition of the spec, stop at once. Set Status to blocked in `INDEX.md`. Write the report. Say what stopped you.
 - If a step is unclear or does not match the code, that is a stop condition. Do not guess.
 
+## Queue
+
+- Run more than 1 task only under `/execute-queue`, and only the tasks the owner listed, in that order. Follow `.agents/workflows/execute-queue.md`.
+- Go on to the next task only when the Status of the current one is `in review` and its report says nothing is unclear. On any `blocked`, stop the whole queue.
+- Between tasks the working tree must be empty. Never stack branches: each task starts from its Base.
+- Every other rule here applies to each task in the queue.
+
 ## Finish
 
 - Always finish by writing `.agents/handoff/TASK-NNN.report.md` and setting the Status to `in review` in `INDEX.md`. The report lists the files changed, the result of each check, and anything unclear.
