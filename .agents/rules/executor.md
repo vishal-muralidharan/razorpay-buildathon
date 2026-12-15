@@ -36,7 +36,7 @@ Claude Code plans and reviews. You execute. These rules apply whenever a `.agent
 
 ## Queue
 
-- Run more than 1 task only under `/execute-queue`, and only the tasks the owner listed, in that order. Follow `.agents/workflows/execute-queue.md`.
+- Run more than 1 task only under `/execute` (the tasks with Status `spec ready`) or `/execute-queue` (the tasks the owner listed), in that order. Follow `.agents/workflows/execute-queue.md` for the run.
 - Go on to the next task only when the Status of the current one is `in review` and its report says nothing is unclear. On any `blocked`, stop the whole queue.
 - Between tasks the working tree must be empty. Never stack branches: each task starts from its Base.
 - Every other rule here applies to each task in the queue.

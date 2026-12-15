@@ -10,7 +10,7 @@ Let ID be the task id (for example TASK-001 or TASK-001b). Let BRANCH and BASE b
 ## Review
 
 1. Read `.agents/handoff/ID.md`, `.agents/handoff/ID.report.md`, and the row of ID in `.agents/handoff/INDEX.md`. If the report is missing or the Status is not `in review` or `blocked`, stop and say so.
-2. Run `bash .agents/handoff/check.sh .agents/handoff/ID.md`. Keep the output.
+2. Check out the task branch: `git status --short` must be empty (move any stray generated file out of the tree, never delete it), then `git switch BRANCH`. The check script fails on any other branch. Run `bash .agents/handoff/check.sh .agents/handoff/ID.md`. Keep the output.
 3. Read the full diff: `git diff BASE...BRANCH`, plus `git status --short` for uncommitted or untracked files. Judge it against the spec: every step done, nothing extra, no redesign, no stray files, no weakened tests, no secrets, and good quality (naming, edge cases, the style of the project).
 4. Read the report. Check that its files and results match what you saw. Any "unclear" item must be answered.
 

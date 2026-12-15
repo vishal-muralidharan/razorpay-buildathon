@@ -30,11 +30,11 @@ Read `AGENTS.md`, `.agents/handoff/README.md` and `.agents/handoff/TEMPLATE.md` 
 10. Add a row to `.agents/handoff/INDEX.md` (create it with the header from the README if it is missing): task, this project, Status `spec ready`, branch, PR empty.
 11. Print exactly this for the owner, and stop:
 
-    In Antigravity, in Fast mode, paste: /execute-handoff TASK-NNN
+    In Antigravity, in Fast mode, paste: /execute
 
     Then run `/review-handoff TASK-NNN` here when Antigravity is done.
 
-    If the owner asked for several independent tasks, run this command once per task. Each starts from the base branch, so the tree is clean between runs. Then run `bash .agents/handoff/queue-check.sh TASK-001 TASK-002 ...`, and print the paste line it gives (`/execute-queue ...`) instead. Never queue tasks that depend on each other, or that touch rules, auth or data migrations.
+    `/execute` runs every task whose Status is `spec ready`, in order. If the owner asked for several independent tasks, run this command once per task. Each starts from the base branch, so the tree is clean between runs. Then run `bash .agents/handoff/queue-check.sh TASK-001 TASK-002 ...` to check them, and print `/execute` again as the line to paste. Only leave tasks at `spec ready` that may run together. Never leave 2 tasks that depend on each other, or that share a file, at `spec ready` at the same time.
 
 ## Never
 
