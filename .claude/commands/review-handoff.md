@@ -1,9 +1,18 @@
 ---
 description: Review Antigravity's work against its spec, then merge or write a fix spec
-argument-hint: <task id, such as TASK-001>
+argument-hint: [task id, such as TASK-001. Leave empty to review the next task in review]
 ---
 
 You are the reviewer. Review the work for the task $ARGUMENTS against its spec. Read `AGENTS.md` and `.agents/handoff/README.md` first. The project's own rules always apply and win over this file. Network commands (`git push`, `gh`) run outside the sandbox.
+
+## Pick the task
+
+If $ARGUMENTS holds a task id, that id is the task. Otherwise pick it yourself:
+
+1. Run `git status --short`. It must be empty. If not, stop and say so (move any stray generated file out of the tree, never delete it).
+2. Read `.agents/handoff/INDEX.md`. The task is the first row, in table order, whose Status is exactly `in review`. Ignore `blocked`, `merged`, `spec ready` and every other Status.
+3. If no row is `in review`, say "No tasks in review." and stop. If a `spec ready` row exists, mention that it still has to be executed in Antigravity.
+4. Say which task you picked and how many other rows are `in review`. Review only that 1 task, then stop. The owner runs `/review-handoff` again for the next one.
 
 Let ID be the task id (for example TASK-001 or TASK-001b). Let BRANCH and BASE be the values in the spec. The target repo is this project.
 
@@ -26,7 +35,7 @@ All of these must hold: the check script ends with `HANDOFF CHECK PASSED`, the d
 4. Merge with a merge commit: `gh pr merge PR --merge --delete-branch`. Never squash, rebase or force push. Typing `/review-handoff` is the owner's go ahead to merge on a pass. If the project's `AGENTS.md` says never to merge without a separate yes in chat, stop after the checks, tell the owner the PR is ready, and wait for the yes.
 5. Return to BASE and update it: `git switch BASE`, then `git pull --ff-only`.
 6. In `.agents/handoff/INDEX.md`, set the Status of ID to `merged` and write the PR URL in the PR column. If ID is a fix spec (it ends in a letter), set the earlier specs of the same branch to `merged` with the same URL.
-7. Report in 1 line: the PR URL and the check results.
+7. Report in 1 line: the PR URL and the check results. If other rows are still `in review`, add: "Run /review-handoff again for the next one."
 
 ## If anything fails
 

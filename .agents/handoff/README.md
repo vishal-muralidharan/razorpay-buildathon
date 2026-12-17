@@ -10,7 +10,7 @@ plan -> spec -> execute -> report -> review -> merge, or fix spec
 2. Spec: it commits failing tests on a task branch, then writes `.agents/handoff/TASK-NNN.md` from `TEMPLATE.md`.
 3. Execute: Antigravity, in Fast mode, runs `/execute-handoff TASK-NNN`. It follows the steps literally.
 4. Report: Antigravity commits to the task branch and writes `TASK-NNN.report.md`.
-5. Review: Claude Code runs `/review-handoff TASK-NNN`. It runs `check.sh` and reads the full diff.
+5. Review: Claude Code runs `/review-handoff`. With no id it takes the first task in `INDEX.md` whose Status is `in review`. `/review-handoff TASK-NNN` reviews that task instead. It runs `check.sh` and reads the full diff.
 6. Merge: on a pass it opens the pull request and merges, as far as the project's own rules allow. On a fail it writes a fix spec and the loop runs again.
 
 ## Names
@@ -39,7 +39,7 @@ A queue lets Antigravity run several ready specs in one go. Use it only for inde
 1. Run `/handoff <feature>` once per task. Each task gets its own branch cut from the same Base, with its failing tests committed. Its row in `INDEX.md` has the Status `spec ready`.
 2. Optional: run `bash .agents/handoff/queue-check.sh TASK-001 TASK-002 TASK-003`. It checks that the tree is clean, that every branch exists, that all specs have the same Base, and that no 2 specs share a file.
 3. In Antigravity, in Fast mode, paste: `/execute`. It runs every task with the Status `spec ready`, in table order, and runs the queue check itself. With 1 ready task it runs just that one. A fix spec always runs alone. To run chosen tasks only, paste `/execute-queue TASK-001 TASK-002 TASK-003` instead. The queue stops at the first `blocked` task or failed check.
-4. Run `/review-handoff TASK-NNN` for each task, in queue order. After each merge, the next pull request must still merge cleanly. If it does not, stop and tell the owner.
+4. Run `/review-handoff` once per task. It picks the next task in review, in queue order. After each merge, the next pull request must still merge cleanly. If it does not, stop and tell the owner.
 
 Branches are never stacked. A fix spec (`TASK-NNNb`) is not queued: run it alone with `/execute-handoff`.
 
