@@ -44,6 +44,20 @@ A queue lets Antigravity run several ready specs in one go. Use it only for inde
 
 Branches are never stacked. A fix spec (`TASK-NNNb`) is not queued: run it alone with `/execute-handoff`.
 
+## From an audit or a plan
+
+Whenever an audit, a plan item or a list of findings leads to work, write that work as handoff tasks, so that `/execute` and `/review-handoff` can run it. Do not hand the work to an agent in any other form.
+
+1. 1 finding or plan step is 1 task, made with `/handoff`. A task has 1 concern and about 5 files or 8 steps at most.
+2. Sort the tasks into waves. Wave 1 holds only tasks that are independent: the same Base, no shared file, none needs the code of another, and none needs a decision from the owner. Only wave 1 tasks get Status `spec ready`. Run `bash .agents/handoff/queue-check.sh ID1 ID2 ...` on them. It must end with `QUEUE CHECK PASSED`.
+3. A task that needs the code of an earlier task, or a decision of the owner, is not written yet. List it in the audit report and in the plan as "after TASK-NNN" or "needs decision: ...". Write its spec only after the earlier task is merged, so that it starts from the merged base. Run `/handoff` again for each wave.
+4. Every task has the failing tests committed first, a spec in the exact template format, acceptance commands that run from the repo root, and a row in `INDEX.md`. If the tests change an existing test file, a config or `package.json`, list that file under "Files you may touch" and say in the steps not to edit it, because the check script protects only files that the test commit added.
+5. A task never leaves generated files in the tree (emulator logs, coverage, build output). Make sure they are git ignored, or the clean tree check of `/execute` fails.
+6. Never make a task of a deploy, a production data change or a migration. Rules files and scripts may be tasks. Running them against production is a step for the owner. List it in the audit report.
+7. Save the audit report before you write any spec. It holds the findings with their severity and evidence, the root causes, the decisions the owner must make, the waves, and the owner steps.
+8. End with exactly 1 paste line for Antigravity, `/execute`, for wave 1. Then say that `/review-handoff` reviews them in order. After wave 1 is merged, write wave 2.
+9. A tip from a review that is worth doing becomes a new task through `/handoff`. A review never edits the feature code.
+
 ## Rules
 
 - A spec is small: about 5 files or 8 steps at most. Split anything bigger.
