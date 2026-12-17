@@ -32,7 +32,7 @@ Read `AGENTS.md`, `.agents/handoff/README.md` and `.agents/handoff/TEMPLATE.md` 
 
     In Antigravity, in Fast mode, paste: /execute
 
-    Then run `/review-handoff` here when Antigravity is done. It picks the next task in review. Add a task id only to review a specific task.
+    Then run `/review-handoff` here when Antigravity is done. It reviews every task in review, one after another. Add a task id only to review a specific task.
 
     `/execute` runs every task whose Status is `spec ready`, in order. If the owner asked for several independent tasks, run this command once per task. Each starts from the base branch, so the tree is clean between runs. Then run `bash .agents/handoff/queue-check.sh TASK-001 TASK-002 ...` to check them, and print `/execute` again as the line to paste. Only leave tasks at `spec ready` that may run together. Never leave 2 tasks that depend on each other, or that share a file, at `spec ready` at the same time.
 
