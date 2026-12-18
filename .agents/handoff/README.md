@@ -44,7 +44,7 @@ A queue lets Antigravity run several ready specs in one go. Use it only for inde
 
 Branches are never stacked. A fix spec (`TASK-NNNb`) is not queued: run it alone with `/execute-handoff`.
 
-Optional shortcut: `/run-ready` in Claude Code executes every `spec ready` task in subagents and then reviews them, with no Antigravity. Use it only for low risk tasks. It refuses Firestore rules, auth, migrations, deploy files, secrets and gated tasks. The review is weaker, because Claude Code reviews work that it ran itself.
+Optional shortcut: `/run-ready` in Claude Code executes every `spec ready` task in subagents and then reviews them, with no Antigravity. Each task is goal oriented: the coordinator writes a goal and 2 to 4 invariants to `TASK-NNN.goal.md`, the subagent makes at most 2 corrective rounds inside the allowlist until they hold, and the review checks each invariant itself. Use it only for low risk tasks. It refuses Firestore rules, auth, migrations, deploy files, secrets and gated tasks. The review is weaker, because Claude Code reviews work that it ran itself.
 
 ## From an audit or a plan
 
