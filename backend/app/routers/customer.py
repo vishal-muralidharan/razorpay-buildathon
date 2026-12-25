@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app import models, schemas, audit
 from app.database import get_db
 from app.auth import verify_customer_token
+from app.feature_flags import read_flags
 
 router = APIRouter(tags=["customer"])
 
@@ -14,6 +15,9 @@ def customer_choose_date(req: schemas.CustomerChooseDateRequest, db: Session = D
     
     if token_txn_id != req.transaction_id:
         raise HTTPException(status_code=403, detail="Token does not match the requested transaction")
+
+    if not read_flags()["selfScheduling"]:
+        raise HTTPException(status_code=403, detail="Picking a date is off for now. We will retry your payment automatically.")
 
     txn = db.get(models.FailedTransaction, req.transaction_id)
     if not txn:

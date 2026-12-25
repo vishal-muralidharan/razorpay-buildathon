@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from pythonjsonlogger import jsonlogger
 from app.database import SessionLocal
 from app import models, audit
+from app.feature_flags import read_flags, stored_flags
 from app.razorpay_client import attempt_recurring_debit
 from app.scheduler import MAX_RETRIES, BANK_OUTAGE_RECHECK_HOURS, _push_out_of_peak_hours
 from app.scheduler_setup import scheduler
@@ -17,6 +18,39 @@ logHandler.setFormatter(formatter)
 if not logger.handlers:
     logger.addHandler(logHandler)
 
+HELD_RETRY_RECHECK_HOURS = 1
+
+
+def _hold_retry(db: Session, decision: models.RetryDecision):
+    """Sending retries is switched off: keep the decision and look again later. No attempt is lost."""
+    decision.chosen_slot_time = _push_out_of_peak_hours(
+        datetime.now(timezone.utc) + timedelta(hours=HELD_RETRY_RECHECK_HOURS)
+    )
+    db.commit()
+    scheduler.add_job(
+        execute_retry_job,
+        'date',
+        run_date=decision.chosen_slot_time,
+        args=[decision.id],
+        id=f"retry-{decision.id}",
+        misfire_grace_time=3600,
+        replace_existing=True
+    )
+
+    # Log it once and not every hour
+    last_entry = (
+        db.query(models.AuditLog)
+        .filter(models.AuditLog.transaction_id == decision.transaction_id)
+        .order_by(models.AuditLog.id.desc())
+        .first()
+    )
+    if not last_entry or last_entry.step_name != "RETRY_HELD":
+        audit.log_step(db, decision.transaction_id, "RETRY_HELD", {
+            "attempt_number": decision.attempt_number,
+            "reason": "Sending retries is switched off. The retry waits until it is switched on.",
+        })
+
+
 def execute_retry_job(decision_id: int):
     db: Session = SessionLocal()
     try:
@@ -26,7 +60,12 @@ def execute_retry_job(decision_id: int):
             return  # Already executed or doesn't exist
 
         txn = decision.transaction
-        
+
+        # Money moves here, so an unreadable flag stops the job. The sweep tries it again.
+        if not stored_flags()["retryExecution"]:
+            _hold_retry(db, decision)
+            return
+
         # 2. Bank Outage check
         if txn.decline_category == "BANK_OUTAGE":
             bank_status = db.query(models.BankStatus).filter(models.BankStatus.bank_name == txn.mandate.bank_name).first()
@@ -165,6 +204,8 @@ def detect_bank_outages_job():
     in instead, pipe those into the already existing `POST /webhook/bank-status` 
     endpoint to instantly update the BankStatus table.
     """
+    # Banks still come back up while detection is off, or their retries would wait for ever
+    can_mark_down = read_flags()["outageDetection"]
     db: Session = SessionLocal()
     try:
         now = datetime.now(timezone.utc)
@@ -193,7 +234,7 @@ def detect_bank_outages_job():
             stats = bank_stats.get(bank.bank_name, {"total": 0, "outages": 0})
             
             # Outage condition: > 3 failures in 5 mins AND > 50% are BANK_OUTAGE
-            if stats["total"] >= 3 and (stats["outages"] / stats["total"]) > 0.5:
+            if can_mark_down and stats["total"] >= 3 and (stats["outages"] / stats["total"]) > 0.5:
                 if bank.status != "DOWN":
                     bank.status = "DOWN"
                     bank.updated_at = now

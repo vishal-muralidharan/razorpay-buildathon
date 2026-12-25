@@ -10,6 +10,7 @@ import pandas as pd
 
 from sqlalchemy.orm import Session
 from app import models
+from app.feature_flags import read_flags
 
 try:
     import xgboost as xgb
@@ -108,10 +109,21 @@ def _extract_features(txn: models.FailedTransaction, candidate_date: datetime, h
     })
 
 
+def _merchant_fallback(db: Session, txn: models.FailedTransaction, after: datetime, method: str):
+    """The fixed delay of the merchant, without a prediction."""
+    policy = db.query(models.MerchantRetryPolicy).filter_by(merchant_name=txn.mandate.merchant_name).first()
+    fallback_days = policy.fallback_days if policy else 3
+    fallback_conf = policy.fallback_confidence if policy else 0.25
+    return after + timedelta(days=fallback_days), fallback_conf, method, 0, None
+
+
 def predict_liquidity_window(db: Session, txn: models.FailedTransaction, after: datetime = None):
     """Returns (recommended_date, confidence_score, method, sample_size, shap_values)."""
     after = after or datetime.now(timezone.utc)
-    
+
+    if not read_flags()["smartTiming"]:
+        return _merchant_fallback(db, txn, after, "fixed_delay")
+
     personal_history = (
         db.query(models.DebitHistory)
         .filter(models.DebitHistory.customer_id == txn.customer_id)
@@ -168,7 +180,4 @@ def predict_liquidity_window(db: Session, txn: models.FailedTransaction, after: 
         return recommended_date, confidence, "cohort_fallback", len(all_history), None
 
     # 4. Fallback: No data anywhere, use merchant policy or defaults
-    policy = db.query(models.MerchantRetryPolicy).filter_by(merchant_name=txn.mandate.merchant_name).first()
-    fallback_days = policy.fallback_days if policy else 3
-    fallback_conf = policy.fallback_confidence if policy else 0.25
-    return after + timedelta(days=fallback_days), fallback_conf, "default_no_data", 0, None
+    return _merchant_fallback(db, txn, after, "default_no_data")

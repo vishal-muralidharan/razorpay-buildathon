@@ -109,6 +109,16 @@ class MerchantRetryPolicy(Base):
     fallback_confidence = Column(Float, default=0.25)
 
 
+class FeatureFlag(Base):
+    """A saved feature flag. The list of flags and their defaults is in app/feature_flags.py."""
+    __tablename__ = "feature_flags"
+
+    key = Column(String, primary_key=True)
+    enabled = Column(Boolean, nullable=False)
+    updated_by = Column(String, nullable=True)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
 class FailedTransaction(Base):
     __tablename__ = "failed_transactions"
 

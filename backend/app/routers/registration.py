@@ -5,6 +5,7 @@ import uuid
 
 from app import models, razorpay_client
 from app.database import get_db
+from app.feature_flags import read_flags
 
 router = APIRouter(prefix="/registration", tags=["registration"])
 
@@ -38,7 +39,14 @@ class VerifyRegistrationResponse(BaseModel):
     status: str
     mandate_id: int
 
-@router.post("/customers", response_model=RegisterCustomerResponse)
+
+def require_mandate_setup():
+    """Not used for /verify: that customer has already paid, so the mandate must still be saved."""
+    if not read_flags()["mandateSetup"]:
+        raise HTTPException(status_code=403, detail="Setting up a mandate is off for now.")
+
+
+@router.post("/customers", dependencies=[Depends(require_mandate_setup)], response_model=RegisterCustomerResponse)
 def register_customer(req: RegisterCustomerRequest, db: Session = Depends(get_db)):
     try:
         rzp_customer = razorpay_client.create_customer(req.name, req.email, req.phone)
@@ -62,7 +70,7 @@ def register_customer(req: RegisterCustomerRequest, db: Session = Depends(get_db
         razorpay_customer_id=rzp_cust_id
     )
 
-@router.post("/orders", response_model=CreateOrderResponse)
+@router.post("/orders", dependencies=[Depends(require_mandate_setup)], response_model=CreateOrderResponse)
 def create_mandate_order(req: CreateOrderRequest, db: Session = Depends(get_db)):
     receipt = f"rcpt_{uuid.uuid4().hex[:8]}"
     amount = 1.0 # 1 INR for mandate setup
