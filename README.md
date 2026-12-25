@@ -85,6 +85,8 @@ Environment variables are configured in `.env` files in each subfolder. The syst
 - `OIDC_ISSUER`: OIDC identity provider URL for the merchant dashboard. Without it, demo merchant tokens are accepted.
 - `OIDC_AUDIENCE`: Expected audience claim for the OIDC provider.
 
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: The account for the admin page with the feature flags. The password must be 12 characters or more. Without both, nobody can sign in there.
+
 In `backend/.env`:
 
 - `DATABASE_URL`
@@ -102,6 +104,8 @@ In `backend/.env`:
 - `JWT_SECRET`
 - `OIDC_ISSUER`
 - `OIDC_AUDIENCE`
+- `ADMIN_EMAIL`
+- `ADMIN_PASSWORD`
 - `ENABLE_AUTO_SEED`
 
 In `frontend/.env`:
@@ -163,10 +167,13 @@ npm run test
 | `/dashboard/live-feed` | GET | Returns recent retry decisions in reverse chronological order |
 | `/transactions` | GET | Lists failed transactions with status and customer filters |
 | `/transactions/{id}` | GET | Returns detailed drill-down data for a single transaction |
+| `/feature-flags` | GET | Returns which features are on. Public |
+| `/admin/login` | POST | Signs in the admin and returns a token for 2 hours |
+| `/admin/flags` | GET, PATCH | Lists and changes the feature flags. Admin only |
 
 ## Data Model
 
-The database schema (`backend/app/models.py`) includes 7 core models:
+The database schema (`backend/app/models.py`) includes 8 core models:
 
 - `Customer`: customer identity, contact information, and linked payment profile.
 - `Mandate`: UPI Autopay and e-NACH mandate metadata, bank identifier, and recurring token ID.
@@ -175,6 +182,18 @@ The database schema (`backend/app/models.py`) includes 7 core models:
 - `RetryDecision`: compliance-evaluated retry attempts, target dates, and confidence scores.
 - `AuditLog`: tamper-evident SHA-256 hash chain linking previous hash, payload, and timestamp.
 - `BankStatus`: simulated bank outage states and downtime deferral windows.
+- `FeatureFlag`: the saved value of a feature flag.
+
+## Feature Flags
+
+Parts of the recovery flow, the customer pages and the dashboard can be switched on or off without a deploy.
+
+- **Change a flag:** open `/admin/login` on the frontend and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. This sign in is separate from the merchants and ends when the tab closes or after 2 hours.
+- **Add a flag:** add 1 entry to `backend/app/feature_flags.py`. Check it with `read_flags()["yourKey"]` in the backend, and with `isEnabled("yourKey")` in the frontend. The admin page lists it by itself. A test fails when a flag is never checked.
+- **Defaults:** when a flag was never saved, or the flags cannot be read, the default in that file counts. Sending a retry is stricter: when the flags cannot be read, no money moves and the retry is tried again later.
+- **What has no flag:** the cap of 3 attempts, the blocked hours, the audit ledger and the webhooks.
+
+Run `alembic upgrade head` once to add the table.
 
 ## Key Decisions and Tradeoffs
 
