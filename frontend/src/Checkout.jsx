@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { api } from "./api";
+import { PageOff, useFeatureFlags } from "./FeatureFlags";
 import { Link } from "react-router-dom";
 
 export default function Checkout() {
+  const { isEnabled } = useFeatureFlags();
   const [formData, setFormData] = useState({ name: "Demo User", phone: "9876543210", email: "demo@example.com" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -121,6 +123,11 @@ export default function Checkout() {
         </div>
       </div>
     );
+  }
+
+  // A payment that is already open can still finish
+  if (!isEnabled("mandateSetup") && !loading) {
+    return <PageOff>Setting up a mandate is off for now. Please try again later.</PageOff>;
   }
 
   return (
