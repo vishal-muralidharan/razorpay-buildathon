@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { api } from "./api";
+import { useFeatureFlags } from "./FeatureFlags";
 import KpiStrip from "./components/KpiStrip";
 import CategoryChart from "./components/CategoryChart";
 import LiveFeed from "./components/LiveFeed";
@@ -12,6 +13,9 @@ import Schedule from "./Schedule";
 const POLL_MS = 8000;
 
 export default function App() {
+  const { isEnabled } = useFeatureFlags();
+  const hasChart = isEnabled("categoryChart");
+  const hasFeed = isEnabled("liveFeed");
   const [summary, setSummary] = useState(null);
   const [feed, setFeed] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -22,14 +26,14 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     try {
-      const [s, f] = await Promise.all([api.getSummary(), api.getLiveFeed(15)]);
+      const [s, f] = await Promise.all([api.getSummary(), hasFeed ? api.getLiveFeed(15) : []]);
       setSummary(s);
       setFeed(f);
       setConnError(false);
     } catch {
       setConnError(true);
     }
-  }, []);
+  }, [hasFeed]);
 
   const refreshTransactions = useCallback(async (background = false) => {
     if (!background) setLoadingTxns(true);
@@ -66,14 +70,20 @@ export default function App() {
         <main className="max-w-7xl mx-auto px-6 md:px-10 py-8 space-y-6">
           <KpiStrip summary={summary} />
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-            <div className="lg:col-span-3">
-              <CategoryChart summary={summary} />
+          {(hasChart || hasFeed) && (
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+              {hasChart && (
+                <div className={hasFeed ? "lg:col-span-3" : "lg:col-span-5"}>
+                  <CategoryChart summary={summary} />
+                </div>
+              )}
+              {hasFeed && (
+                <div className={hasChart ? "lg:col-span-2" : "lg:col-span-5"}>
+                  <LiveFeed feed={feed} onSelect={setSelectedTxn} />
+                </div>
+              )}
             </div>
-            <div className="lg:col-span-2">
-              <LiveFeed feed={feed} onSelect={setSelectedTxn} />
-            </div>
-          </div>
+          )}
 
           <TransactionTable
             transactions={transactions}
@@ -111,9 +121,11 @@ export default function App() {
             </p>
           </div>
           <div className="flex flex-col items-end space-y-2">
-            <Link to="/checkout" className="bg-rzp-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded transition-colors text-sm">
-              Setup Mandate
-            </Link>
+            {isEnabled("mandateSetup") && (
+              <Link to="/checkout" className="bg-rzp-blue hover:bg-blue-600 text-white font-medium py-2 px-4 rounded transition-colors text-sm">
+                Setup Mandate
+              </Link>
+            )}
             {connError && (
               <div className="text-xs font-mono text-status-error border border-status-error/40 rounded px-3 py-1.5 bg-status-error/10">
                 Can't reach the server right now.

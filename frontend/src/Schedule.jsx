@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "./api";
+import { PageOff, useFeatureFlags } from "./FeatureFlags";
 
 export default function Schedule() {
+  const { isEnabled } = useFeatureFlags();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
 
@@ -47,6 +49,10 @@ export default function Schedule() {
       setErrorMsg(err.message || "Failed to schedule retry. Your link may have expired.");
     }
   };
+
+  if (!isEnabled("selfScheduling") && status !== "success") {
+    return <PageOff>Picking a date is off for now. We will retry your payment automatically.</PageOff>;
+  }
 
   if (status === "error" && !txnId) {
     return (

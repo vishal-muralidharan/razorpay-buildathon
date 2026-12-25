@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { useFeatureFlags } from "../FeatureFlags";
 import {
   CATEGORY_LABEL, STATUS_LABEL, STATUS_STYLE, formatINR, formatDateTime, shortHash,
 } from "../utils";
@@ -11,6 +12,8 @@ const STEP_LABEL = {
   SCHEDULING_REJECTED: "Scheduling rejected (compliance cap)",
   SCHEDULING_PAUSED: "Scheduling paused (customer chose date)",
   NUDGE_SENT: "Customer nudge sent",
+  NUDGE_SKIPPED: "No customer message (switched off)",
+  RETRY_HELD: "Retry waits (sending is switched off)",
   RETRY_EXECUTED: "Retry executed",
   RETRY_INITIATED: "Retry sent to bank",
   RETRY_RESCHEDULED_BANK_OUTAGE: "Rescheduled - bank still down",
@@ -38,6 +41,7 @@ function ActionButton({ onClick, children, tone = "default", disabled, busy }) {
 }
 
 export default function AuditDrawer({ transactionId, onClose, onChanged }) {
+  const { isEnabled } = useFeatureFlags();
   const [detail, setDetail] = useState(null);
   const [auditTrail, setAuditTrail] = useState(null);
   const [error, setError] = useState(null);
@@ -149,25 +153,34 @@ export default function AuditDrawer({ transactionId, onClose, onChanged }) {
                 <ActionButton
                   tone="primary"
                   busy={busyAction === "schedule"}
-                  disabled={detail.retry_count >= 3}
+                  disabled={detail.retry_count >= 3 || !isEnabled("retryScheduling")}
                   onClick={() => runAction("schedule", () => api.scheduleRetry(transactionId))}
                 >
                   2. Schedule retry
                 </ActionButton>
                 <ActionButton
                   busy={busyAction === "execute"}
+                  disabled={!isEnabled("retryExecution")}
                   onClick={() => runAction("execute", () => api.executeRetry(transactionId))}
                 >
                   3. Execute via Razorpay
                 </ActionButton>
-                <ActionButton
-                  tone="danger"
-                  busy={busyAction === "cap"}
-                  onClick={() => runAction("cap", () => api.scheduleRetry(transactionId))}
-                >
-                  Try 4th retry (compliance test)
-                </ActionButton>
+                {isEnabled("demoTools") && (
+                  <ActionButton
+                    tone="danger"
+                    busy={busyAction === "cap"}
+                    onClick={() => runAction("cap", () => api.scheduleRetry(transactionId))}
+                  >
+                    Try 4th retry (compliance test)
+                  </ActionButton>
+                )}
               </div>
+              {!isEnabled("retryScheduling") && (
+                <p className="text-xs text-status-error font-body mt-2">Scheduling retries is off for now.</p>
+              )}
+              {!isEnabled("retryExecution") && (
+                <p className="text-xs text-status-error font-body mt-2">Sending retries is off for now. Planned retries wait.</p>
+              )}
               <p className="text-xs text-gray-400 font-body mt-2">
                 Diagnose works out why the payment failed. Schedule picks the best retry
                 time and follows NPCI's rules automatically. Execute sends the retry to
@@ -197,7 +210,7 @@ export default function AuditDrawer({ transactionId, onClose, onChanged }) {
                           dates = JSON.parse(n.self_schedule_options || "[]");
                         } catch(e) {}
                         
-                        if (token && dates.length > 0) {
+                        if (token && dates.length > 0 && isEnabled("demoTools") && isEnabled("selfScheduling")) {
                           return (
                             <div className="mt-3 pt-3 border-t border-rzp-border/50">
                               <div className="text-[10px] uppercase text-gray-500 mb-2">Simulate Customer Action</div>

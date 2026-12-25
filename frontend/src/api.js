@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+import { BASE_URL } from "./config";
 
 async function request(path, options = {}) {
   const res = await fetch(`${BASE_URL}${path}`, {
@@ -24,6 +24,7 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  getFeatureFlags: () => request("/feature-flags"),
   getSummary: () => request("/dashboard/summary"),
   getLiveFeed: (limit = 20) => request(`/dashboard/live-feed?limit=${limit}`),
   listTransactions: (params = {}) => {

@@ -11,6 +11,7 @@ from app.razorpay_client import attempt_recurring_debit
 from app.scheduler_setup import scheduler
 from app.scheduler_setup import scheduler
 from app.auth import verify_merchant, generate_customer_token
+from app.feature_flags import read_flags
 from app.jobs import execute_retry_job
 
 router = APIRouter(tags=["scheduling"])
@@ -34,6 +35,10 @@ def schedule_retry(req: schemas.ScheduleRetryRequest, merchant_name: str = Depen
             detail=f"NPCI compliance cap reached ({txn.retry_count}/{MAX_RETRIES} attempts used). "
                    "No further retries permitted this billing cycle.",
         )
+
+    flags = read_flags()
+    if not flags["retryScheduling"]:
+        raise HTTPException(status_code=403, detail="Scheduling retries is off for now.")
 
     # If the customer already self-scheduled a future date, auto-retry stays paused.
     if txn.status == models.TransactionStatus.AWAITING_CUSTOMER.value and txn.customer_chosen_date:
@@ -103,6 +108,18 @@ def schedule_retry(req: schemas.ScheduleRetryRequest, merchant_name: str = Depen
 
     audit.log_step(db, txn.id, "RETRY_SCHEDULED", audit_payload)
 
+    response = schemas.ScheduleRetryResponse(
+        transaction_id=txn.id,
+        scheduled_time=decision["scheduled_time"],
+        attempts_used=txn.retry_count,
+        attempts_remaining=MAX_RETRIES - txn.retry_count,
+        reason=decision["reason"],
+        status=txn.status,
+    )
+    if not flags["customerMessages"]:
+        audit.log_step(db, txn.id, "NUDGE_SKIPPED", {"reason": "Customer messages are switched off."})
+        return response
+
     # Fire the customer nudge for this decision.
     customer = db.get(models.Customer, txn.customer_id)
     mandate = txn.mandate
@@ -147,14 +164,7 @@ def schedule_retry(req: schemas.ScheduleRetryRequest, merchant_name: str = Depen
         "self_schedule_options": options, "send_result": send_result,
     })
 
-    return schemas.ScheduleRetryResponse(
-        transaction_id=txn.id,
-        scheduled_time=decision["scheduled_time"],
-        attempts_used=txn.retry_count,
-        attempts_remaining=MAX_RETRIES - txn.retry_count,
-        reason=decision["reason"],
-        status=txn.status,
-    )
+    return response
 
 
 @router.post("/execute-retry", response_model=schemas.ExecuteRetryResponse)
@@ -168,6 +178,9 @@ def execute_retry(req: schemas.ExecuteRetryRequest, merchant_name: str = Depends
         raise HTTPException(status_code=404, detail="Transaction not found")
     if txn.mandate.merchant_name != merchant_name:
         raise HTTPException(status_code=403, detail="Unauthorized for this transaction")
+
+    if not read_flags()["retryExecution"]:
+        raise HTTPException(status_code=403, detail="Sending retries is off for now. This retry waits.")
 
     decision = (
         db.query(models.RetryDecision)

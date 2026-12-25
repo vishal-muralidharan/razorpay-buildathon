@@ -1,0 +1,186 @@
+/* The flags page. Only this first block names the colors of the app. */
+.fa-page {
+  --fa-bg: #f8f9fa;
+  --fa-surface: #ffffff;
+  --fa-text: #012652;
+  --fa-muted: #4b5563;
+  --fa-border: #e2e8f0;
+  --fa-danger: #b91c1c;
+  --fa-radius: 12px;
+  --fa-font: 'Inter', system-ui, sans-serif;
+
+  box-sizing: border-box;
+  min-height: 100dvh;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+  color: var(--fa-text);
+  font-family: var(--fa-font);
+  line-height: 1.5;
+  text-transform: none;
+}
+
+.fa-page h1,
+.fa-page h2,
+.fa-page h3,
+.fa-page p {
+  margin: 0;
+}
+
+.fa-page :is(h1, h2, h3) {
+  font-weight: 700;
+}
+
+.fa-page h1 {
+  font-size: 1.5rem;
+}
+.fa-page h2 {
+  font-size: 1.2rem;
+}
+.fa-page h3 {
+  font-size: 0.95rem;
+  margin: 32px 0 8px;
+}
+.fa-page a {
+  color: inherit;
+}
+.fa-page code {
+  font-size: 0.75rem;
+  color: var(--fa-muted);
+}
+
+.fa-muted {
+  color: var(--fa-muted);
+  font-size: 0.875rem;
+}
+.fa-error {
+  color: var(--fa-danger);
+}
+.fa-status {
+  min-height: 1.5em;
+}
+
+.fa-header,
+.fa-tools,
+.fa-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.fa-header {
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--fa-border);
+}
+
+.fa-header p {
+  overflow-wrap: anywhere;
+}
+
+.fa-tools {
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.fa-tools input {
+  flex: 1 1 200px;
+}
+
+.fa-page input {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--fa-border);
+  border-radius: var(--fa-radius);
+  background: var(--fa-surface);
+  color: var(--fa-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.fa-button,
+.fa-switch {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--fa-border);
+  border-radius: var(--fa-radius);
+  background: transparent;
+  color: var(--fa-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fa-primary,
+.fa-switch[aria-checked='true'] {
+  border-color: var(--fa-text);
+  background: var(--fa-text);
+  color: var(--fa-bg);
+}
+
+.fa-switch {
+  min-width: 64px;
+}
+
+.fa-button:disabled,
+.fa-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fa-page :is(a, button, input):focus-visible {
+  outline: 2px solid var(--fa-text);
+  outline-offset: 2px;
+}
+
+.fa-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--fa-border);
+  border-radius: var(--fa-radius);
+}
+
+.fa-list li {
+  padding: 12px 16px;
+}
+.fa-list li + li {
+  border-top: 1px solid var(--fa-border);
+}
+
+.fa-tag {
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--fa-border);
+  border-radius: var(--fa-radius);
+  font-size: 0.75rem;
+}
+
+.fa-question {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--fa-text);
+  border-radius: var(--fa-radius);
+}
+
+.fa-question p {
+  flex: 1 1 100%;
+}
+
+.fa-login {
+  max-width: 400px;
+  padding-top: 12vh;
+}
+.fa-login form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 24px 0;
+}
+.fa-login form button {
+  margin-top: 8px;
+}
